@@ -7,6 +7,7 @@ import segmentation_models_pytorch as smp
 import albumentations as A
 from albumentations.pytorch import ToTensorV2
 from tqdm import tqdm
+import wandb
 
 from src.dataset import BrainMRIDataset
 
@@ -18,6 +19,20 @@ LEARNING_RATE = 1e-4
 DEVICE = torch.device('mps' if torch.backends.mps.is_available() else 'cuda' if torch.cuda.is_available() else 'cpu')
 
 print(f"Using device: {DEVICE}")
+
+wandb.init(
+    project="brain-tumor-segmentation",
+    config={
+        "epochs": NUM_EPOCHS,
+        "batch_size": BATCH_SIZE,
+        "learning_rate": LEARNING_RATE,
+        "encoder": "resnet50",
+        "encoder_weights": "imagenet",
+        "loss": "DiceLoss",
+        "optimizer": "Adam",
+    },
+    mode="offline"
+)
 
 # Data augmentation transforms
 train_transform = A.Compose([
@@ -168,6 +183,14 @@ if __name__ == '__main__':
         
         print(f"Train Loss: {train_loss:.4f} | Train Dice: {train_dice:.4f}")
         print(f"Val Loss: {val_loss:.4f} | Val Dice: {val_dice:.4f}")
+
+        wandb.log({
+            "epoch": epoch + 1,
+            "train/loss": train_loss,
+            "train/dice": train_dice,
+            "val/loss": val_loss,
+            "val/dice": val_dice,
+        })
         
         # Save best model
         if val_dice > best_val_dice:
@@ -179,3 +202,5 @@ if __name__ == '__main__':
     print("Training Complete!")
     print(f"Best Val Dice Score: {best_val_dice:.4f}")
     print("="*50)
+
+    wandb.finish()

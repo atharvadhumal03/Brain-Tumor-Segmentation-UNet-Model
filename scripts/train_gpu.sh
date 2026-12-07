@@ -25,7 +25,7 @@ module purge
 module load anaconda3
 
 # Activate environment
-source activate brain_seg
+export PATH="/shared/EL9/explorer/anaconda3/2024.06/bin:$PATH"
 
 # Print GPU info
 echo ""
@@ -38,6 +38,9 @@ cd $SLURM_SUBMIT_DIR
 
 echo "Starting training..."
 echo "========================================"
+
+# Load W&B API key
+source secrets.env
 
 # Run training
 python train.py
